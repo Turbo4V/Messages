@@ -77,7 +77,9 @@ class ArchivedConversationsActivity : SimpleActivity() {
     private fun loadArchivedConversations() {
         ensureBackgroundThread {
             val conversations = try {
-                conversationsDB.getAllArchived().toMutableList() as ArrayList<Conversation>
+                conversationsDB.getAllArchived()
+                    .filterNot { config.isJunk(it.threadId) }
+                    .toMutableList() as ArrayList<Conversation>
             } catch (e: Exception) {
                 ArrayList()
             }

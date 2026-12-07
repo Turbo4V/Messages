@@ -851,7 +851,7 @@ fun Context.insertNewSMS(
 fun Context.removeAllArchivedConversations(callback: (() -> Unit)? = null) {
     ensureBackgroundThread {
         try {
-            for (conversation in conversationsDB.getAllArchived()) {
+            for (conversation in conversationsDB.getAllArchived().filterNot { config.isJunk(it.threadId) }) {
                 deleteConversation(conversation.threadId)
             }
             toast(R.string.archive_emptied_successfully)
@@ -882,6 +882,7 @@ fun Context.deleteConversation(threadId: Long) {
     conversationsDB.deleteThreadId(threadId)
     messagesDB.deleteThreadMessages(threadId)
     MessagingCache.participantsCache.remove(threadId)
+    removeFromJunk(threadId)
 
     if (config.customNotifications.contains(threadId.toString())) {
         config.removeCustomNotificationsByThreadId(threadId)

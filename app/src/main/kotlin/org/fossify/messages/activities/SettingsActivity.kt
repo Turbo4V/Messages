@@ -1,5 +1,15 @@
 package org.fossify.messages.activities
 
+import org.fossify.messages.helpers.SOUND_SILENT
+import org.fossify.messages.extensions.notificationHelper
+import org.fossify.messages.extensions.importNotificationSound
+import org.fossify.messages.extensions.getNotificationSoundName
+import org.fossify.messages.extensions.cleanUpJunk
+import org.fossify.commons.extensions.showErrorToast
+import androidx.core.net.toUri
+import android.net.Uri
+import android.media.RingtoneManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +80,38 @@ class SettingsActivity : SimpleActivity() {
             }
         }
 
+    private val pickRingtone =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                @Suppress("DEPRECATION")
+                val uri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                val default = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                setNotificationSound(
+                    when (uri) {
+                        null -> SOUND_SILENT
+                        default -> ""
+                        else -> uri.toString()
+                    }
+                )
+            }
+        }
+
+    private val pickSoundFile =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
+            if (source != null && isQPlus()) {
+                ensureBackgroundThread {
+                    val uri = importNotificationSound(source)
+                    runOnUiThread {
+                        if (uri == null) {
+                            toast(R.string.sound_import_failed)
+                        } else {
+                            setNotificationSound(uri.toString())
+                        }
+                    }
+                }
+            }
+        }
+
     private var exportMessagesDialog: ExportMessagesDialog? = null
 
     private val saveDocument =
@@ -99,6 +141,8 @@ class SettingsActivity : SimpleActivity() {
 
         setupCustomizeColors()
         setupCustomizeNotifications()
+        setupNotificationSound()
+        setupAutoDeleteJunk()
         setupUseEnglish()
         setupLanguage()
         setupManageBlockedNumbers()
@@ -134,6 +178,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsNotificationsLabel,
             binding.settingsArchivedMessagesLabel,
             binding.settingsRecycleBinLabel,
+            binding.settingsJunkLabel,
             binding.settingsSecurityLabel,
             binding.settingsMigratingLabel
         ).forEach {
@@ -169,6 +214,73 @@ class SettingsActivity : SimpleActivity() {
     private fun setupCustomizeNotifications() = binding.apply {
         settingsCustomizeNotificationsHolder.setOnClickListener {
             launchCustomizeNotificationsIntent()
+        }
+    }
+
+    private fun setupNotificationSound() = binding.apply {
+        settingsNotificationSound.text = getNotificationSoundName()
+        settingsNotificationSoundHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(SOUND_OPTION_DEFAULT, getString(R.string.sound_default)),
+                RadioItem(SOUND_OPTION_PHONE, getString(R.string.sound_phone))
+            )
+            if (isQPlus()) {
+                items.add(RadioItem(SOUND_OPTION_FILE, getString(R.string.sound_file)))
+            }
+
+            RadioGroupDialog(this@SettingsActivity, items) {
+                when (it as Int) {
+                    SOUND_OPTION_DEFAULT -> setNotificationSound("")
+                    SOUND_OPTION_PHONE -> pickPhoneSound()
+                    SOUND_OPTION_FILE -> pickSoundFile.launch(arrayOf("audio/*"))
+                }
+            }
+        }
+    }
+
+    private fun pickPhoneSound() {
+        val current = when (val sound = config.notificationSound) {
+            "" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            SOUND_SILENT -> null
+            else -> sound.toUri()
+        }
+
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
+        try {
+            pickRingtone.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            showErrorToast(e)
+        }
+    }
+
+    private fun setNotificationSound(sound: String) {
+        notificationHelper.changeSound(sound)
+        binding.settingsNotificationSound.text = getNotificationSoundName()
+    }
+
+    private fun setupAutoDeleteJunk() = binding.apply {
+        settingsAutoDeleteJunk.isChecked = config.autoDeleteJunk
+        settingsAutoDeleteJunkHolder.setOnClickListener {
+            if (config.autoDeleteJunk) {
+                config.autoDeleteJunk = false
+                settingsAutoDeleteJunk.isChecked = false
+            } else {
+                ConfirmationDialog(
+                    activity = this@SettingsActivity,
+                    message = "",
+                    messageId = R.string.delete_old_junk_confirmation,
+                    positive = org.fossify.commons.R.string.yes,
+                    negative = org.fossify.commons.R.string.no
+                ) {
+                    config.autoDeleteJunk = true
+                    settingsAutoDeleteJunk.isChecked = true
+                    cleanUpJunk(force = true)
+                }
+            }
         }
     }
 
@@ -458,3 +570,7 @@ class SettingsActivity : SimpleActivity() {
         }
     )
 }
+
+private const val SOUND_OPTION_DEFAULT = 1
+private const val SOUND_OPTION_PHONE = 2
+private const val SOUND_OPTION_FILE = 3

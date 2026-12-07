@@ -1,5 +1,7 @@
 package org.fossify.messages.helpers
 
+import androidx.core.net.toUri
+import android.net.Uri
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -30,7 +32,12 @@ import org.fossify.messages.receivers.MarkAsReadReceiver
 class NotificationHelper(private val context: Context) {
 
     private val notificationManager = context.notificationManager
-    private val soundUri get() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    private val soundUri: Uri?
+        get() = when (val sound = context.config.notificationSound) {
+            "" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            SOUND_SILENT -> null
+            else -> sound.toUri()
+        }
     private val user = Person.Builder()
         .setName(context.getString(R.string.me))
         .build()
@@ -49,7 +56,7 @@ class NotificationHelper(private val context: Context) {
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())
         val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
+            if (hasCustomNotifications) threadId.toString() else context.config.messagesChannelId
         if (!hasCustomNotifications) {
             createChannel(notificationChannelId, context.getString(R.string.channel_received_sms))
         }
@@ -193,7 +200,7 @@ class NotificationHelper(private val context: Context) {
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())
         val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
+            if (hasCustomNotifications) threadId.toString() else context.config.messagesChannelId
         if (!hasCustomNotifications) {
             createChannel(notificationChannelId, context.getString(R.string.message_not_sent_short))
         }
@@ -229,19 +236,34 @@ class NotificationHelper(private val context: Context) {
         notificationManager.notify(notificationId, builder.build())
     }
 
-    private fun createChannel(id: String, name: String) {
+    /**
+     * Android does not let an app change the sound of an existing channel,
+     * so a new channel replaces the old one and keeps its other settings.
+     */
+    fun changeSound(sound: String) {
+        val oldId = context.config.messagesChannelId
+        val old = notificationManager.getNotificationChannel(oldId)
+        val newId = "${NOTIFICATION_CHANNEL_ID}_${System.currentTimeMillis()}"
+        context.config.notificationSound = sound
+        createChannel(newId, context.getString(R.string.channel_received_sms), old)
+        context.config.messagesChannelId = newId
+        notificationManager.deleteNotificationChannel(oldId)
+    }
+
+    private fun createChannel(id: String, name: String, template: NotificationChannel? = null) {
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .setLegacyStreamType(AudioManager.STREAM_NOTIFICATION)
             .build()
 
-        val importance = IMPORTANCE_HIGH
+        val importance = template?.importance ?: IMPORTANCE_HIGH
         NotificationChannel(id, name, importance).apply {
             setBypassDnd(false)
             enableLights(true)
             setSound(soundUri, audioAttributes)
-            enableVibration(true)
+            enableVibration(template?.shouldVibrate() ?: true)
+            template?.vibrationPattern?.let { vibrationPattern = it }
             notificationManager.createNotificationChannel(this)
         }
     }

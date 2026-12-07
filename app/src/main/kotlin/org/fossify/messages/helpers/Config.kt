@@ -151,4 +151,32 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(KEEP_CONVERSATIONS_ARCHIVED, false)
         set(keepConversationsArchived) = prefs.edit()
             .putBoolean(KEEP_CONVERSATIONS_ARCHIVED, keepConversationsArchived).apply()
+
+    var junkThreads: Set<String>
+        get() = prefs.getStringSet(JUNK_THREADS, HashSet<String>())!!
+        set(junkThreads) = prefs.edit().putStringSet(JUNK_THREADS, junkThreads).apply()
+
+    // threads the user pulled out of junk, they are never junked again
+    var notJunkThreads: Set<String>
+        get() = prefs.getStringSet(NOT_JUNK_THREADS, HashSet<String>())!!
+        set(notJunkThreads) = prefs.edit().putStringSet(NOT_JUNK_THREADS, notJunkThreads).apply()
+
+    fun isJunk(threadId: Long) = junkThreads.contains(threadId.toString())
+
+    var autoDeleteJunk: Boolean
+        get() = prefs.getBoolean(AUTO_DELETE_JUNK, false)
+        set(autoDeleteJunk) = prefs.edit().putBoolean(AUTO_DELETE_JUNK, autoDeleteJunk).apply()
+
+    var lastJunkCheck: Long
+        get() = prefs.getLong(LAST_JUNK_CHECK, 0L)
+        set(lastJunkCheck) = prefs.edit().putLong(LAST_JUNK_CHECK, lastJunkCheck).apply()
+
+    // empty means system default
+    var notificationSound: String
+        get() = prefs.getString(NOTIFICATION_SOUND, "")!!
+        set(notificationSound) = prefs.edit().putString(NOTIFICATION_SOUND, notificationSound).apply()
+
+    var messagesChannelId: String
+        get() = prefs.getString(MESSAGES_CHANNEL, NOTIFICATION_CHANNEL_ID)!!
+        set(messagesChannelId) = prefs.edit().putString(MESSAGES_CHANNEL, messagesChannelId).apply()
 }

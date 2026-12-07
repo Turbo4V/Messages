@@ -1,5 +1,7 @@
 package org.fossify.messages.activities
 
+import org.fossify.commons.extensions.baseConfig
+import org.fossify.messages.extensions.cleanUpJunk
 import android.annotation.SuppressLint
 import android.app.role.RoleManager
 import android.content.Intent
@@ -123,6 +125,7 @@ class MainActivity : SimpleActivity() {
             updateDrafts()
         }
 
+        cleanUpJunk()
         updateTextColors(binding.mainCoordinator)
         binding.searchHolder.setBackgroundColor(getProperBackgroundColor())
 
@@ -179,6 +182,7 @@ class MainActivity : SimpleActivity() {
             when (menuItem.itemId) {
                 R.id.show_recycle_bin -> launchRecycleBin()
                 R.id.show_archived -> launchArchivedConversations()
+                R.id.show_junk -> startActivity(Intent(this, JunkConversationsActivity::class.java))
                 R.id.settings -> launchSettings()
                 R.id.about -> launchAbout()
                 else -> return@setOnMenuItemClickListener false
@@ -191,6 +195,7 @@ class MainActivity : SimpleActivity() {
         binding.mainMenu.requireToolbar().menu.apply {
             findItem(R.id.show_recycle_bin).isVisible = config.useRecycleBin
             findItem(R.id.show_archived).isVisible = config.isArchiveAvailable
+            findItem(R.id.show_junk).isVisible = baseConfig.blockUnknownNumbers || config.junkThreads.isNotEmpty()
         }
     }
 
@@ -403,7 +408,8 @@ class MainActivity : SimpleActivity() {
         conversations: ArrayList<Conversation>,
         cached: Boolean = false,
     ) {
-        val sortedConversations = conversations
+        val inbox = conversations.filterNot { config.isJunk(it.threadId) }
+        val sortedConversations = inbox
             .sortedWith(
                 compareByDescending<Conversation> {
                     config.pinnedConversations.contains(it.threadId.toString())
@@ -413,10 +419,10 @@ class MainActivity : SimpleActivity() {
         if (cached && config.appRunCount == 1) {
             // there are no cached conversations on the first run so we show the
             // loading placeholder and progress until we are done loading from telephony
-            showOrHideProgress(conversations.isEmpty())
+            showOrHideProgress(inbox.isEmpty())
         } else {
             showOrHideProgress(false)
-            showOrHidePlaceholder(conversations.isEmpty())
+            showOrHidePlaceholder(inbox.isEmpty())
         }
 
         try {

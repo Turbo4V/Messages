@@ -1,5 +1,7 @@
 package org.fossify.messages.messaging
 
+import org.fossify.messages.helpers.refreshConversations
+import org.fossify.messages.extensions.markNotJunk
 import android.content.Context
 import android.telephony.SmsMessage
 import android.util.Patterns
@@ -46,6 +48,16 @@ fun Context.sendMessageCompat(
     val settings = getSendMessageSettings()
     if (subId != null) {
         settings.subscriptionId = subId
+    }
+
+    // writing to someone takes them out of junk
+    if (config.junkThreads.isNotEmpty()) {
+        val threadIds = addresses.map { getThreadId(it) } + getThreadId(addresses.toSet())
+        val junkIds = threadIds.distinct().filter { config.isJunk(it) }
+        if (junkIds.isNotEmpty()) {
+            junkIds.forEach { markNotJunk(it) }
+            refreshConversations()
+        }
     }
 
     val messagingUtils = messagingUtils

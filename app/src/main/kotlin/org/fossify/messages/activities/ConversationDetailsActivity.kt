@@ -1,5 +1,7 @@
 package org.fossify.messages.activities
 
+import org.fossify.messages.helpers.SOUND_SILENT
+import androidx.core.net.toUri
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
@@ -125,8 +127,13 @@ class ConversationDetailsActivity : SimpleActivity() {
         NotificationChannel(threadId.toString(), name, NotificationManager.IMPORTANCE_HIGH).apply {
             setBypassDnd(false)
             enableLights(true)
+            val sound = config.notificationSound
             setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                when (sound) {
+                    "" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    SOUND_SILENT -> null
+                    else -> sound.toUri()
+                },
                 audioAttributes
             )
             enableVibration(true)

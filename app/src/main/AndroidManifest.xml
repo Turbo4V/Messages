@@ -63,6 +63,13 @@
             android:parentActivityName=".activities.MainActivity" />
 
         <activity
+            android:name=".activities.JunkConversationsActivity"
+            android:configChanges="orientation"
+            android:exported="false"
+            android:label="@string/junk"
+            android:parentActivityName=".activities.MainActivity" />
+
+        <activity
             android:name=".activities.ThreadActivity"
             android:configChanges="orientation"
             android:exported="false"

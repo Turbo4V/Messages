@@ -187,4 +187,21 @@
         Haven't found some strings? There's more at
         https://github.com/FossifyOrg/Commons/tree/master/commons/src/main/res
     -->
+    <!-- Junk folder -->
+    <string name="block_unknown_messages">Send messages from numbers not in contacts to Junk</string>
+    <string name="junk">Junk</string>
+    <string name="show_junk">Show junk</string>
+    <string name="not_junk">Not junk</string>
+    <string name="no_junk">No junk messages</string>
+    <string name="empty_junk">Empty junk</string>
+    <string name="empty_junk_confirmation">Permanently delete all junk conversations?</string>
+    <string name="delete_old_junk">Delete junk older than 30 days</string>
+    <string name="delete_old_junk_confirmation">Junk messages older than 30 days will be permanently deleted, including ones already there. Continue?</string>
+    <!-- Notification sound -->
+    <string name="notification_sound">Notification sound</string>
+    <string name="sound_default">System default</string>
+    <string name="sound_none">None</string>
+    <string name="sound_phone">Choose from phone sounds</string>
+    <string name="sound_file">Choose an audio file</string>
+    <string name="sound_import_failed">Could not import that audio file</string>
 </resources>

@@ -49,6 +49,15 @@ const val CUSTOM_NOTIFICATIONS = "custom_notifications"
 const val IS_LAUNCHED_FROM_SHORTCUT = "is_launched_from_shortcut"
 const val KEEP_CONVERSATIONS_ARCHIVED = "keep_conversations_archived"
 
+const val JUNK_THREADS = "junk_threads"
+const val NOT_JUNK_THREADS = "not_junk_threads"
+const val AUTO_DELETE_JUNK = "auto_delete_junk"
+const val LAST_JUNK_CHECK = "last_junk_check"
+const val NOTIFICATION_SOUND = "notification_sound"
+const val MESSAGES_CHANNEL = "messages_channel"
+const val SOUND_SILENT = "silent"
+const val JUNK_MAX_AGE_DAYS = 30
+
 private const val PATH = "org.fossify.org.fossify.messages.action."
 const val MARK_AS_READ = PATH + "mark_as_read"
 const val REPLY = PATH + "reply"
